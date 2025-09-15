@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baby Yoda AR - Zoom Corregido</title>
+    <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #000;
+            font-family: Arial, sans-serif;
+        }
+        .ar-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            color: #FFE81F;
+            padding: 12px;
+            text-align: center;
+            z-index: 1000;
+            border-bottom: 2px solid #FFE81F;
+        }
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #FFE81F;
+            font-size: 1.1rem;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #FFE81F;
+            width: 80%;
+            max-width: 300px;
+        }
+        .instructions {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 12px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 350px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="ar-header">
+        <h2 style="margin: 0; font-size: 1.3rem;">👶 BABY YODA AR</h2>
+        <p style="margin: 5px 0 0 0; font-size: 0.9rem;">Aleja 50-60 cm - Buena luz</p>
+    </div>
+
+    <div class="loading" id="loading">Cargando experiencia AR...<br><span style="font-size: 0.8rem;">Por favor espera</span></div>
+
+    <div class="instructions" id="instructions">
+        <p>📏 <strong>Aleja el teléfono 50-60 cm</strong></p>
+        <p>💡 <strong>Máxima iluminación</strong></p>
+        <p>🎯 <strong>Enfoca el centro del marcador Hiro</strong></p>
+    </div>
+
+    <!-- ESCENA AR CON ZOOM CORREGIDO -->
+    <a-scene 
+        embedded 
+        arjs="sourceType: webcam; 
+               debugUIEnabled: false;
+               detectionMode: mono_and_matrix;
+               matrixCodeType: 3x3;
+               maxDetectionRate: 60;
+               canvasWidth: 1280;
+               canvasHeight: 720;
+               cameraParametersUrl: https://raw.githack.com/AR-js-org/AR.js/master/aframe/data/camera_para.dat;"
+        vr-mode-ui="enabled: false"
+        renderer="logarithmicDepthBuffer: true; precision: medium;"
+    >
+        <!-- MARCADOR HIRO -->
+        <a-marker 
+            type="pattern" 
+            preset="hiro"
+            smooth="true"
+            smoothCount="5"
+            smoothTolerance="0.05"
+            smoothThreshold="3"
+            emiteEvents="true"
+            id="ar-marker"
+        >
+            <!-- MODELO ULTRALIGERO (Cubo de prueba primero) -->
+            <a-entity
+                id="ar-content"
+                position="0 0.5 0"
+                rotation="0 180 0"
+            >
+                <!-- Cubo de prueba (carga instantánea) -->
+                <a-box 
+                    color="#FFE81F" 
+                    scale="0.3 0.3 0.3"
+                    position="0 0.3 0"
+                    animation="property: rotation; to: 360 360 360; loop: true; dur: 5000; easing: linear"
+                    visible="true"
+                    id="test-cube"
+                ></a-box>
+                
+                <!-- Baby Yoda (se carga después) -->
+                <a-entity
+                    gltf-model="https://cdn.glitch.me/0e85ccdd-138a-4c35-b00c-a777e465dabd%2Fgrogu.glb?v=1643933722895"
+                    scale="0.12 0.12 0.12"
+                    position="0 0 0"
+                    rotation="0 0 0"
+                    animation="property: rotation; to: 0 360 0; loop: true; dur: 15000; easing: linear"
+                    visible="false"
+                    id="baby-yoda-model"
+                ></a-entity>
+            </a-entity>
+            
+            <!-- Luces -->
+            <a-light type="point" intensity="0.7" color="#4AFF00" position="2 3 2"></a-light>
+            <a-light type="ambient" intensity="0.5" color="#FFFFFF"></a-light>
+        </a-marker>
+
+        <!-- CÁMARA CON ZOOM MUY ALEJADO -->
+        <a-entity 
+            camera="fov: 65; zoom: 0.6; far: 10000;"
+            position="0 0 0"
+            wasd-controls="enabled: false"
+            look-controls="enabled: false"
+        ></a-entity>
+    </a-scene>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const scene = document.querySelector('a-scene');
+            const loading = document.getElementById('loading');
+            const instructions = document.getElementById('instructions');
+            const testCube = document.getElementById('test-cube');
+            const babyYoda = document.getElementById('baby-yoda-model');
+            
+            let markerDetected = false;
+            let modelLoaded = false;
+            
+            // EVENTO: Marcador detectado
+            scene.addEventListener('markerFound', function() {
+                markerDetected = true;
+                instructions.style.display = 'none';
+                loading.textContent = 'AR activado ✓\nCargando Baby Yoda...';
+                
+                // Primero mostrar cubo de prueba (instantáneo)
+                testCube.setAttribute('visible', 'true');
+                
+                // Luego cargar Baby Yoda
+                setTimeout(function() {
+                    if (markerDetected) {
+                        babyYoda.setAttribute('visible', 'true');
+                        testCube.setAttribute('visible', 'false');
+                        modelLoaded = true;
+                        loading.style.display = 'none';
+                    }
+                }, 3000);
+            });
+            
+            // EVENTO: Marcador perdido
+            scene.addEventListener('markerLost', function() {
+                markerDetected = false;
+                instructions.style.display = 'block';
+                loading.style.display = 'block';
+                loading.textContent = 'Acerca el marcador...';
+            });
+            
+            // Timeout general
+            setTimeout(function() {
+                if (!modelLoaded) {
+                    loading.innerHTML = '¿Problemas?<br>1. Usa Chrome<br>2. Buena luz<br>3. Aleja 60 cm';
+                }
+            }, 10000);
+            
+            // Forzar parámetros de cámara
+            setTimeout(function() {
+                const camera = document.querySelector('[camera]');
+                if (camera) {
+                    camera.setAttribute('camera', 'zoom', 0.6);
+                    camera.setAttribute('camera', 'fov', 65);
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
